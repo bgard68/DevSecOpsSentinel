@@ -115,9 +115,12 @@ check which exception types it really throws.
 **Found.** `npm audit` reported parse5 (through jsdom), ws and semver. GitHub's
 alerts showed none of them. They are development dependencies and do not ship.
 
-**Fix.** jsdom went from 26.1.0 to 31.3.0, a major version, which updated parse5 and
-removed ws. semver was updated. `npm audit`
+**Fix.** jsdom went from 26.1.0 to 27.0.1, a major version, which updated parse5.
+ws and semver were updated. `npm audit`
 now reports 0, and the 28 web tests, the build and the dependency rules pass.
+
+**What did not work.** jsdom 31.3.0 passed on Node 26 but failed one export test on
+CI's Node 22. Test a package update on the Node version CI uses.
 
 **Prevention.** Run `npm audit` on a schedule and do not rely on alerts alone. CI
 runs it only when the web client changes, so an advisory published between

@@ -11,7 +11,7 @@ the integrations only when you want to see them work.
 | | |
 | --- | --- |
 | .NET SDK | 10.0.100 or later (`global.json` pins the feature band) |
-| Node.js | 22.22.2 or later in 22, 24.15 or later in 24, or 26 and later (the web tests' `jsdom` needs it) |
+| Node.js | 22 or later |
 | PowerShell | 7+ (`pwsh`) |
 | Git | any recent version |
 

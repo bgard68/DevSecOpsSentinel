@@ -113,7 +113,7 @@
   reports that case with `InvalidOperationException` rather than a `YamlException`;
   it is now the same 422 as any other YAML that cannot be parsed.
 - Development packages of the web client with known vulnerabilities: parse5 (through
-  jsdom, 26.1.0 to 31.3.0), ws and semver. None of them ships. How this and the two
+  jsdom, 26.1.0 to 27.0.1), ws and semver. None of them ships. How this and the two
   entries above were found and tested is in
   `docs/history/2026-12-31-security-review.md`.
 - One remediation request could exhaust the host. The unified diff allocated a
