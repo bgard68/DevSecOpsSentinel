@@ -72,17 +72,11 @@ public sealed class RequestBudgetLimiter : RateLimiter
         lock (_lock)
         {
             long now = _time.GetTimestamp();
-            TimeSpan retryAfter = TimeSpan.Zero;
-
-            foreach (BudgetWindow window in _windows)
-            {
-                if (window.UsedAt(now, _time) + permitCount > window.Budget.PermitLimit &&
-                    window.RemainingAt(now, _time) is TimeSpan remaining &&
-                    remaining > retryAfter)
-                {
-                    retryAfter = remaining;
-                }
-            }
+            TimeSpan retryAfter = _windows
+                .Where(window => window.UsedAt(now, _time) + permitCount > window.Budget.PermitLimit)
+                .Select(window => window.RemainingAt(now, _time))
+                .DefaultIfEmpty(TimeSpan.Zero)
+                .Max();
 
             if (retryAfter > TimeSpan.Zero)
             {

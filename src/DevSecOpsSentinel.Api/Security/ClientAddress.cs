@@ -20,6 +20,7 @@ public static class ClientAddress
     /// <summary>A caller is usually allocated a whole /64, so that is one caller.</summary>
     private const int IPv6PrefixBytes = 8;
 
+    /// <summary>The key a caller's request budget is kept under.</summary>
     /// <param name="context">The request.</param>
     /// <param name="trustForwardedFor">
     /// Whether a proxy that appends the real client is known to be in front. Without
