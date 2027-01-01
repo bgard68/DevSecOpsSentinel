@@ -377,6 +377,12 @@ $settings = [ordered]@{
     # says why.
     "AllowedHosts"                = $apiHost
 
+    # App Service's front end appends the real client as the last X-Forwarded-For
+    # entry. Without this every anonymous visitor is counted under the front end's
+    # own address and they share one request budget. Only correct behind a proxy
+    # that appends: anywhere else the header is whatever the caller typed.
+    "Security__TrustForwardedFor" = "true"
+
     "OpenAI__Mode"                = $Mode
 
     # We deploy a compiled publish artifact, so nothing should be built on the

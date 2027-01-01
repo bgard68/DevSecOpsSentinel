@@ -1299,3 +1299,21 @@ highest rule id sits above it — the ordering that makes the next allocation
 obvious. The constant became public for it, which is honest: an issued id is
 already public API. The prose in rules.md stays, now describing an invariant
 something enforces rather than one a reader has to honour.
+
+## 37. A rate limit that any made-up key reset
+
+**What was wrong.** The limiter grouped requests by whatever API key was sent,
+before asking whether it was valid. In `Public` mode a wrong key is still served,
+so a new invented key per request was never limited.
+
+**How it was found.** Two reviewers reading the source found it independently, and
+60 of 60 requests were then served through a limit of 30. The existing limit test
+sent no key at all, so it agreed with the code.
+
+**What changed.** Only a validated key identifies a caller. The same review fixed
+the client address behind a proxy, added an hourly budget and turned a 500 on
+deeply nested YAML into a 422.
+
+**What prevents recurrence.** `CallerRateLimitTests` sends the hostile input
+through the real pipeline. The full record, including what remains open, is in
+[history/2026-12-31-security-review.md](history/2026-12-31-security-review.md).

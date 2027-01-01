@@ -20,6 +20,14 @@ public sealed class OperationalOptions
     public int WorkflowRequestLimitPerMinute { get; init; } = 30;
 
     /// <summary>
+    /// Applied on top of the minute limit. Thirty a minute, sustained, is 1,800
+    /// analyses an hour, on a host allowed sixty CPU-minutes a day. A 99 KB workflow
+    /// costs about 250 ms of CPU on /api/workflows/analyze and about 330 ms on
+    /// /api/workflows/remediation, measured on a developer PC and not on Azure.
+    /// </summary>
+    public int WorkflowRequestLimitPerHour { get; init; } = 120;
+
+    /// <summary>
     /// Reading from GitHub is cheaper than analysis but still spends this
     /// deployment's standing against GitHub's own limits, so it is bounded at a
     /// multiple of the analysis budget rather than left unbounded.

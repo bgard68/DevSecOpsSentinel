@@ -48,12 +48,18 @@ cannot spend anything. See [../configuration.md](../configuration.md#security).
 | `Security__ApiKey` | 32 characters or more |
 | `Security__AllowedOrigins__0` | the client's origin |
 | `AllowedHosts` | the deployed host name |
+| `Security__TrustForwardedFor` | `true`. App Service appends the real client to `X-Forwarded-For`; without this all anonymous visitors share one request budget. `provision-azure.ps1` sets it, `deploy.yml` does not |
 
 `AllowedHosts` ships as `localhost;127.0.0.1`. Left at that, host filtering
 rejects every request with a 400 before it reaches a route, and nothing in the
 response says why — it reads like a routing or proxy fault. The application logs
 a warning at startup when it detects this, but the warning is a safety net, not
 a substitute for setting it.
+
+**On a site that already exists, set `Security__TrustForwardedFor=true` before
+merging the version that introduces it to `main`.** The merge runs `deploy.yml`, which ships code and does not
+change application settings. Without the setting all anonymous visitors share one
+hourly budget, and a few of them use it up for everyone.
 
 ---
 
@@ -277,7 +283,14 @@ meaningful limits at this scale.
 **App Service F1** has three constraints worth knowing before choosing it:
 
 - **60 CPU-minutes per day.** Beyond that the app returns 503 for the remainder
-  of the day.
+  of the day. `Operational:WorkflowRequestLimitPerHour` bounds what one caller can
+  take of it. A 99 KB workflow costs about 250 ms of CPU on `/api/workflows/analyze`
+  and about 330 ms on `/api/workflows/remediation`, measured on a developer PC and
+  not on Azure. At the remediation figure, 120 an hour is about 16 CPU-minutes a day.
+
+  **The daily quota can still be exhausted.** The limit is per caller, not for the
+  host, and a public repository scan counts as one request but can analyse up to 30
+  files.
 - **No Always On.** The app sleeps, so the first request after an idle period
   takes roughly thirty seconds.
 - **1 GB of memory for the whole host.** This is a design input rather than a

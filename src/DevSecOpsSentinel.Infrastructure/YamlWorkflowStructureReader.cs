@@ -26,7 +26,20 @@ internal static class YamlWorkflowStructureReader
         {
             YamlStream stream = [];
             using StringReader reader = new(content);
-            stream.Load(reader);
+
+            try
+            {
+                stream.Load(reader);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // YamlDotNet reports nesting past its depth limit with this type rather
+                // than a YamlException. The content is the caller's, so it is an invalid
+                // document and not a fault. Caught around the load alone: the same type
+                // from the reading below would be a defect here and has to surface.
+                error = exception.Message;
+                return false;
+            }
 
             if (stream.Documents.Count == 0 ||
                 stream.Documents[0].RootNode is not YamlMappingNode root)
