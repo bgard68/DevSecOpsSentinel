@@ -48,6 +48,7 @@
 | [security/ai-cost-controls.md](security/ai-cost-controls.md) | Explicit opt-in, Mock by default |
 | [security/secure-remediation.md](security/secure-remediation.md) | Why patches are previews |
 | [security/security-model.md](security/security-model.md) | Threat model summary |
+| [history/2026-12-31-security-review.md](history/2026-12-31-security-review.md) | The latest security review: attacks tried, findings, fixes, what remains |
 
 ## Decisions
 

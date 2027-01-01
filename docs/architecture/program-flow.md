@@ -14,7 +14,8 @@ POST /api/workflows/analyze
       ├─ SecurityHeadersMiddleware ···· CSP, nosniff, frame-options
       ├─ CORS ························· origin checked against AllowedOrigins
       ├─ ApiKeyAuthenticationMiddleware  X-API-Key, when Mode is Required
-      └─ Rate limiter ················· partitioned by hashed key, else by IP
+      └─ Rate limiter ················· per minute and per hour, by valid key,
+                                         else by client address
       │
       ▼
 WorkflowRequestValidationFilter ········ file name and content present,

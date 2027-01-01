@@ -1,8 +1,5 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Threading.RateLimiting;
 using DevSecOpsSentinel.Api;
 using DevSecOpsSentinel.Api.Endpoints;
 using DevSecOpsSentinel.Api.Operational;
@@ -17,7 +14,6 @@ using DevSecOpsSentinel.Infrastructure.Rules.Fixes;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
@@ -72,27 +68,7 @@ builder.Services
     .AddOptions<OperationalOptions>()
     .Bind(builder.Configuration.GetSection(OperationalOptions.SectionName));
 
-builder.Services.AddRateLimiter(options =>
-{
-    options.RejectionStatusCode =
-        StatusCodes.Status429TooManyRequests;
-
-    // Both budgets are read from the request's own service provider rather than
-    // captured here. Reading them during startup froze the limit at whatever the
-    // base configuration said, so the documented setting could not actually be
-    // changed by a host that supplies configuration later.
-    options.AddPolicy(
-        "github-read",
-        httpContext => CreatePartition(
-            httpContext,
-            operational => operational.GitHubReadLimitPerMinute));
-
-    options.AddPolicy(
-        "workflow-analysis",
-        httpContext => CreatePartition(
-            httpContext,
-            operational => operational.WorkflowRequestLimitPerMinute));
-});
+builder.Services.AddCallerRateLimits();
 
 builder.Services.Configure<FormOptions>(options =>
 {
@@ -343,48 +319,5 @@ app.MapStatusEndpoints()
    .MapWorkflowEndpoints(maximumWorkflowCharacters);
 
 app.Run();
-
-static RateLimitPartition<string> CreatePartition(
-    HttpContext httpContext,
-    Func<OperationalOptions, int> selectLimit)
-{
-    OperationalOptions operational = httpContext.RequestServices
-        .GetRequiredService<IOptionsMonitor<OperationalOptions>>()
-        .CurrentValue;
-
-    string headerName = httpContext.RequestServices
-        .GetRequiredService<IOptionsMonitor<ApiSecurityOptions>>()
-        .CurrentValue
-        .HeaderName;
-
-    return RateLimitPartition.GetFixedWindowLimiter(
-        GetRateLimitPartitionKey(httpContext, headerName),
-        _ => new FixedWindowRateLimiterOptions
-        {
-            PermitLimit = Math.Max(1, selectLimit(operational)),
-            Window = TimeSpan.FromMinutes(1),
-            QueueLimit = 0,
-            AutoReplenishment = true
-        });
-}
-
-static string GetRateLimitPartitionKey(
-    HttpContext context,
-    string apiKeyHeaderName)
-{
-    string? apiKey =
-        context.Request.Headers[apiKeyHeaderName].FirstOrDefault();
-
-    if (!string.IsNullOrWhiteSpace(apiKey))
-    {
-        byte[] hash = SHA256.HashData(
-            Encoding.UTF8.GetBytes(apiKey));
-
-        return $"key:{Convert.ToHexString(hash)}";
-    }
-
-    return
-        $"ip:{context.Connection.RemoteIpAddress?.ToString() ?? "unknown"}";
-}
 
 public partial class Program;
