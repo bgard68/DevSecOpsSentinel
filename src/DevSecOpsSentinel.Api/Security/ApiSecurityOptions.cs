@@ -23,6 +23,13 @@ public sealed class ApiSecurityOptions
     public string HeaderName { get; init; } = "X-API-Key";
     public string[] AllowedOrigins { get; init; } = [];
 
+    /// <summary>
+    /// Whether the last X-Forwarded-For entry names the caller. True only behind a
+    /// proxy that appends it; without one the header is the caller's to forge, and
+    /// trusting it would hand out a fresh request budget for every invented address.
+    /// </summary>
+    public bool TrustForwardedFor { get; init; }
+
     public bool IsRequired =>
         string.Equals(
             Mode,

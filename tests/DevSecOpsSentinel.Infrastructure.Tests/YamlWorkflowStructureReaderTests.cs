@@ -458,6 +458,30 @@ public sealed class YamlWorkflowStructureReaderTests
         Assert.Same(WorkflowStructure.Empty, structure);
     }
 
+    [Theory]
+    [InlineData("[")]
+    [InlineData("{")]
+    [InlineData("- ")]
+    public void TryRead_NestedPastTheParsersDepthLimit_ReportsFailureRatherThanThrowing(
+        string opening)
+    {
+        // Arrange. YamlDotNet reports this one with InvalidOperationException, which
+        // is not a YamlException and escaped as a 500.
+        string content =
+            "on: push\njobs:\n  a:\n    " + string.Concat(Enumerable.Repeat(opening, 600)) + "x";
+
+        // Act
+        bool succeeded = YamlWorkflowStructureReader.TryRead(
+            content,
+            out WorkflowStructure structure,
+            out string? error);
+
+        // Assert
+        Assert.False(succeeded);
+        Assert.False(string.IsNullOrWhiteSpace(error));
+        Assert.Same(WorkflowStructure.Empty, structure);
+    }
+
     [Fact]
     public void TryRead_EmptyContent_SucceedsWithTheEmptyStructure()
     {

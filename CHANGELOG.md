@@ -100,6 +100,22 @@
   test body or assertion altered.
 
 ### Fixed
+- The anonymous request budget could be sidestepped and was too loose for the host.
+  The limiter partitioned by whatever `X-API-Key` a request carried, and `Public`
+  mode serves a request whose key is wrong, so a new made-up key per request was
+  never limited; only a validated key identifies a caller now. Behind a proxy every
+  anonymous visitor was counted under the proxy's address; `Security:TrustForwardedFor`,
+  off by default and set by `provision-azure.ps1`, counts them by the last
+  `X-Forwarded-For` entry instead. `Operational:WorkflowRequestLimitPerHour` adds an
+  hourly budget of 120 per caller, and a 429 carries a `Retry-After` that is the time
+  actually left.
+- A workflow nested past YamlDotNet's depth limit was answered with a 500. The parser
+  reports that case with `InvalidOperationException` rather than a `YamlException`;
+  it is now the same 422 as any other YAML that cannot be parsed.
+- Development packages of the web client with known vulnerabilities: parse5 (through
+  jsdom, 26.1.0 to 31.3.0), ws and semver. None of them ships. How this and the two
+  entries above were found and tested is in
+  `docs/history/2026-12-31-security-review.md`.
 - One remediation request could exhaust the host. The unified diff allocated a
   comparison table sized by the product of the two line counts, with no bound:
   measured at 15 MB for 2,000 lines, 61 MB for 4,000 and 138 MB for 6,000, while

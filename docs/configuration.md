@@ -30,6 +30,7 @@ The shipped configuration runs with no external services:
 | `ApiKey` | — | At least 32 characters for `Required` and `Public`. Never in the repository |
 | `HeaderName` | `X-API-Key` | |
 | `AllowedOrigins` | localhost | Origins permitted by CORS |
+| `TrustForwardedFor` | `false` | Count anonymous callers by the last `X-Forwarded-For` entry. Only behind a proxy that appends it, such as App Service |
 
 | Mode | Deterministic analysis | Live AI | GitHub |
 | --- | --- | --- | --- |
@@ -145,13 +146,31 @@ the bundled scenarios reach nothing.
 
 | Setting | Default | Notes |
 | --- | --- | --- |
-| `WorkflowRequestLimitPerMinute` | 30 | Per API key, or per IP when unauthenticated |
+| `WorkflowRequestLimitPerMinute` | 30 | Per caller: the API key when it is valid, else the client address |
+| `WorkflowRequestLimitPerHour` | 120 | Per caller, on top of the minute limit, for every endpoint that analyses a workflow |
 | `CorrelationIdHeader` | `X-Correlation-ID` | |
 
-GitHub read endpoints get four times the analysis budget under a separate policy.
+GitHub read endpoints get four times the analysis minute budget under a separate
+policy, and no hourly one.
 
-This setting is read through `IOptionsMonitor` rather than captured at startup —
-it was previously frozen, so the documented setting could not actually be
+A refused request gets a 429 whose `Retry-After` is the time left until the caller
+can succeed. A request refused by the minute limit is not charged to the hour.
+
+**What an hour allows in the web client.** Analysing a workflow sends two requests,
+the analysis and the remediation preview, so 120 is 60 scans an hour. Each export is
+one more. Scanning a public repository is one request however many workflows it has.
+
+**Who a caller is.** A key that fails validation identifies nobody: the request is
+counted under its address, like any other anonymous one. IPv6 callers are counted by
+/64, the block a single subscriber is normally given. Behind a proxy every connection
+comes from the proxy, so `Security:TrustForwardedFor` has to be on or all anonymous
+visitors share one budget. It is off by default because without a proxy the header is
+whatever the caller typed. It behaves the same whether or not the host sets
+`ASPNETCORE_FORWARDEDHEADERS_ENABLED`; that switch does not turn it on, and no longer
+changes the client address.
+
+These settings are read through `IOptionsMonitor` rather than captured at startup —
+the limit was previously frozen, so the documented setting could not actually be
 changed. See [engineering-log.md](engineering-log.md#5-the-request-rate-limit-was-not-configurable).
 
 ---
@@ -178,6 +197,7 @@ GitHub__Enabled=false
 | `Security__Mode` | `Public` for a demonstration anyone should be able to run, `Required` to keep it private. Either needs a key of 32+ characters |
 | `Security__AllowedOrigins` | the deployed client origin |
 | `AllowedHosts` | the deployed host — the default is localhost only |
+| `Security__TrustForwardedFor` | `true` on App Service, or behind any proxy that appends the client to `X-Forwarded-For`. Otherwise leave it out |
 | `OpenAI__Mode` | `Mock` unless you intend to demonstrate the integration |
 | `GitHub__Enabled` | `true` only with credentials in a secret store |
 
