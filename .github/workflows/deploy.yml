@@ -165,7 +165,7 @@ jobs:
           test -f publish/Scenarios/scenarios.json || { echo "::error::Scenarios/ missing from the artifact."; exit 1; }
 
       - name: Azure login (OIDC)
-        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906
+        uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
@@ -242,7 +242,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: "26"
           cache: npm
